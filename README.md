@@ -82,7 +82,7 @@ Trigger → Validate ──(broken)──────────────→
 | Part | Tool |
 |---|---|
 | Workflow engine | LangGraph (StateGraph, conditional edges, interrupt, SQLite checkpoints) |
-| AI drafting | Nebius Token Factory, `meta-llama/Llama-3.3-70B-Instruct` (OpenAI-compatible API) |
+| AI drafting | Nebius Token Factory, `Qwen/Qwen3-30B-A3B-Instruct-2507` (OpenAI-compatible API) |
 | Web server and API | Python, FastAPI, Uvicorn |
 | Dashboard | Plain HTML, CSS and JavaScript; Mermaid for the graph diagram |
 | Mock data | JSON files and JSONL logs |
@@ -111,7 +111,7 @@ It runs the normal, invalid, outage, recovery and repeat scenarios against the m
 | Name | What it does | Default |
 |---|---|---|
 | `LLM_API_KEY` | Nebius Token Factory key (`NVIDIA_API_KEY` also accepted) | empty (template mode) |
-| `LLM_MODEL` | Which model to use | `meta-llama/Llama-3.3-70B-Instruct` |
+| `LLM_MODEL` | Which model to use | `Qwen/Qwen3-30B-A3B-Instruct-2507` |
 | `LLM_BASE_URL` | AI API address | `https://api.tokenfactory.nebius.com/v1` |
 | `WEBHOOK_SECRET` | If set, `/api/webhook` requires the `X-Webhook-Secret` header | empty |
 | `CONNECTOR_MAX_ATTEMPTS` | Retries for the data source | `3` |

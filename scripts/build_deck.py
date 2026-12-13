@@ -320,7 +320,7 @@ kicker(s, 0.6, 0.45, "Drafting & human approval")
 title(s, "The AI writes. A person decides.", size=30)
 pixel_frame(s, 0.6, 1.6, 8.2, 4.5, "y2", "03_review.png", pad=0.3)
 bullets(s, 9.2, 1.75, 3.6, [
-    "Nebius Token Factory|  Llama-3.3-70B via OpenAI-compatible API, facts-only prompt, JSON reply",
+    "Nebius Token Factory|  Qwen3-30B via OpenAI-compatible API, facts-only prompt, JSON reply",
     "Fallback|  2 attempts, then a fixed template, so a draft is always produced",
     "Pause|  LangGraph interrupt(), checkpoint saved in SQLite",
     "Safe default|  no reviewer or no decision → reject",
@@ -379,7 +379,7 @@ s = new(); n += 1
 kicker(s, 0.6, 0.45, "Tech stack")
 title(s, "Small, standard, easy to run.", size=30)
 stack = [("Workflow", "LangGraph 1.2", "StateGraph, conditional edges, interrupt, SQLite checkpointer", "o2"),
-         ("AI", "Nebius Token Factory", "Llama-3.3-70B-Instruct, OpenAI-compatible API", "y2"),
+         ("AI", "Nebius Token Factory", "Qwen3-30B-A3B-Instruct, OpenAI-compatible API", "y2"),
          ("API", "FastAPI + Uvicorn", "REST + webhook, OpenAPI docs", "o1"),
          ("UI", "HTML / CSS / JS", "No framework; Mermaid for the graph", "r1"),
          ("Data", "JSON + JSONL", "Seed data, outbox, idempotency registry, audit log", "o2"),

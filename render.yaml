@@ -12,6 +12,6 @@ services:
       - key: LLM_API_KEY
         sync: false          # set in the Render dashboard, never committed
       - key: LLM_MODEL
-        value: meta-llama/Llama-3.3-70B-Instruct
+        value: Qwen/Qwen3-30B-A3B-Instruct-2507
       - key: LLM_BASE_URL
         value: https://api.tokenfactory.nebius.com/v1
