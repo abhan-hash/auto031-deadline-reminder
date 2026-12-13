@@ -1,118 +1,156 @@
-# AUTO-031 · Assessment Deadline Reminder (LangGraph prototype)
+# Remindr: Assessment Deadline Reminder (AUTO-031)
 
-Standalone prototype for a fictional client. It **finds pending sample submissions and drafts reminders**, then waits for a human to approve them. Approved reminders go to a **mock outbox**. Nothing is sent to a real recipient, and the code has no real integrations.
+**Live demo:** https://auto031-deadline-reminder.onrender.com/
 
-- **Workflow engine:** LangGraph (`StateGraph`, conditional edges, `interrupt()` for human approval, SQLite checkpointer)
-- **Drafting:** NVIDIA-hosted model through the OpenAI-compatible API (`integrate.api.nvidia.com/v1`), with a deterministic template fallback
-- **App:** FastAPI + a static dashboard styled after the Mistral AI site
-- **Mock services:** JSON-backed LMS connector, JSONL email outbox, idempotency registry
+> The demo runs on Render's free tier. If it has been idle, the first load can take about 30–60 seconds while the server wakes up.
 
-## Workflow
+## What is this?
+
+Every course has students who leave submissions to the last minute. Someone on the course team has to find those students and send them a reminder.
+
+Remindr automates that job safely:
+
+1. It looks through the (sample) submission list for anyone who **hasn't submitted yet**.
+2. It decides who needs a reminder: **due soon**, **already overdue**, or **leave alone**.
+3. It **writes a short, polite reminder** for each of them using an AI model.
+4. It **stops and waits for a person** to read, edit and approve each reminder.
+5. Only approved reminders go to a **pretend outbox**. No real email is ever sent.
+6. It **keeps a log of every step**, with private details hidden.
+
+This is a prototype for a fictional client. All students, emails and services are made up.
+
+## Try the demo in 2 minutes
+
+1. Open the [live demo](https://auto031-deadline-reminder.onrender.com/).
+2. In **"Pick an event"**, choose **Normal event** and click **Run workflow**. The orange panel shows each step the workflow took.
+3. Scroll to **Human approval**. You'll see three drafted reminders. Edit them if you want, mark each one **Approve** or **Reject**, enter your name, and submit.
+4. Scroll to **Go deeper** to see the approved reminders in the mock outbox, the audit log, and the workflow diagram.
+5. Try the other events:
+   - **Invalid event**: a broken request. It's rejected and nothing else happens.
+   - **Simulated outage**: the data source is down. The workflow tries 3 times, then stops safely and logs the failure.
+   - **Transient failure**: the data source fails twice, then works. The workflow recovers on its own.
+   - **Repeated event**: the same request sent again. It's recognised and ignored, so nobody gets a second email.
+6. Click **Reset demo** in the top bar to start fresh.
+
+## How the decisions are made
+
+| Student's situation | What Remindr does |
+|---|---|
+| Already submitted | Nothing |
+| Pending, due within the next 48 hours | Drafts a "due soon" reminder |
+| Pending, deadline already passed | Drafts an "overdue" reminder |
+| Reminded in the last 24 hours | Nothing (no spamming) |
+| Email address or due date is broken | Flags it for a person to check, no draft |
+| Due later than 48 hours | Nothing yet |
+
+The sample data has 8 students, arranged so that every row in this table shows up at least once.
+
+## How it works
+
+The workflow is built with **LangGraph**. Each step is a node in a graph, and the arrows decide where the request goes next.
 
 ```
-START → receive_trigger → validate_event ─invalid→ reject_event → END
-                                 │valid
-                          check_duplicate ─repeat→ skip_duplicate → END
-                                 │new / previously failed
-                     ┌→ fetch_submissions ─3 failures→ handle_failure → END
-                     └──retry (backoff)┘ │ok
-                              classify ─nothing to send→ finalize → END
-                                 │due_soon / overdue
-                          draft_reminders  (NVIDIA LLM, max 2 attempts → template)
-                                 │
-                          human_approval   (graph pauses: interrupt)
-                                 │reviewer decision
-                          dispatch_mock    (approved only → mock outbox)
-                                 │
-                             finalize → END
+Trigger → Validate ──(broken)──────────────→ Reject & log
+             │
+        Already seen? ──(yes)──────────────→ Ignore & log
+             │
+      Fetch submissions ──(3 failures)─────→ Stop safely & log
+         ↺ retry up to 3×
+             │
+     Decide for each student ──(nobody)────→ Finish & log
+             │
+       Draft reminders (AI, template backup)
+             │
+     ⏸ Human approval (the workflow pauses here)
+             │
+     Send approved ones to the mock outbox
+             │
+         Finish & log
 ```
 
-The Mermaid export of the compiled graph is in `docs/workflow.mmd`, and the dashboard renders it live from `GET /api/graph`.
+### Main features
+- **Explicit trigger:** the workflow starts only from an event, sent from the dashboard, the API, or a test file.
+- **Validation:** missing fields, bad dates, wrong types and unknown fields are rejected before any work is done.
+- **Human in the loop:** LangGraph's `interrupt()` pauses the run until a reviewer decides. If the reviewer gives no name or skips a draft, that draft counts as rejected.
+- **Bounded retries:** the data source gets at most 3 tries with a short wait between them. The AI writer gets 2 tries, then a fixed template is used instead.
+- **Repeat protection:** each event has an ID, and an ID that has already been handled is ignored. The exception is an event that failed: it can be sent again once the problem is fixed.
+- **Safe by design:** both connectors (the student list and the outbox) are mocks. Every outbox record is labelled *SIMULATED*.
+- **Private logs:** API keys and tokens are removed and emails are masked (`a***@students.example.com`) before anything is written to the log.
 
-### Trigger and input schema
-Explicit trigger: `POST /api/runs`, `POST /api/webhook` (optionally guarded by an `X-Webhook-Secret` header), the dashboard, or `scripts/run_scenarios.py` for file events.
+## Tech stack
 
-| field | rule |
+| Part | Tool |
 |---|---|
-| `event_id` | required, 3–64 chars `[A-Za-z0-9_-]`, used as the idempotency key |
-| `event_type` | must be `deadline_check` |
-| `triggered_by` | `manual` \| `schedule` \| `webhook` \| `file` |
-| `assessment_id` | an id such as `AUTO-031`, or `*` for all assessments |
-| `as_of` | ISO-8601 datetime **with timezone** (the simulated clock, so runs are reproducible) |
-| `reminder_window_hours` | integer 1–336 |
-| `simulate_failure` | `null` \| `transient` \| `outage` (failure injection for tests) |
-| `use_llm` | optional boolean |
+| Workflow engine | LangGraph (StateGraph, conditional edges, interrupt, SQLite checkpoints) |
+| AI drafting | NVIDIA-hosted model `meta/llama-3.1-8b-instruct` (OpenAI-compatible API) |
+| Web server and API | Python, FastAPI, Uvicorn |
+| Dashboard | Plain HTML, CSS and JavaScript; Mermaid for the graph diagram |
+| Mock data | JSON files and JSONL logs |
+| Hosting | Render (free tier), Dockerfile included |
 
-Unknown fields are rejected. Malformed JSON is passed into the graph so that it is rejected **and logged**.
+## Run it on your own machine
 
-### Decision rules (`classify`)
-| condition | decision |
-|---|---|
-| status is not `pending` | `skip` |
-| bad email or bad due date in the source record | `needs_review` (no draft) |
-| reminded within the last 24h | `skip` |
-| due date has passed | `overdue` → draft |
-| due within the window | `due_soon` → draft |
-| due later than the window | `skip` |
-
-### Human approval
-The graph stops at `human_approval` using LangGraph `interrupt()`. The checkpoint is stored in SQLite, so a paused run survives a restart. The reviewer can edit the subject and body, then approve or reject each draft. Invalid reviewer input falls back to the safe default: a missing reviewer or a missing decision counts as **reject**. Only approved drafts reach `dispatch_mock`.
-
-### Retries and failure handling
-- Mock LMS connector: up to **3 attempts** as a graph self-loop with exponential backoff (0.3s, 0.6s). If all attempts fail, `handle_failure` logs the error, marks the event `failed` (dead letter), and ends the run. Nothing is drafted or sent.
-- LLM drafting: up to **2 attempts** per draft, then the template is used. At most 10 LLM drafts per run, as a cost guard on the public demo.
-
-### Repeated events (documented behaviour)
-1. **Same `event_id`:** if the earlier run is `in_progress`, `awaiting_approval`, `completed` or `no_action`, the repeat is logged as a duplicate and ignored.
-2. **Same `event_id` after a `failed` run:** the event may be re-sent. This is the recovery path after an outage.
-3. **New `event_id` for the same students:** students reminded within 24h (using the event's `as_of`) are skipped, so nobody gets two reminders.
-
-### Logging and redaction
-`runtime/audit.jsonl` gets one JSON line per node step, containing run_id, event_id, node, level, message and data. Before anything is written, values whose keys look like secrets (`api_key`, `token`, `authorization`, …) are removed. Patterns such as `nvapi-…`, `sk-…`, `Bearer …` and `ghp_…` are removed, and the configured key values are stripped. Email addresses are masked (`a***@students.example.com`). A sample export is in `docs/sample_audit_log.jsonl`.
-
-## Synthetic test events (`events/`)
-| file | expected result |
-|---|---|
-| `01_normal.json` | 3 drafts (S-1001 due soon, S-1003 due soon, S-1004 overdue), then a pause for approval |
-| `02_invalid.json` | rejected: missing id, injection attempt in `assessment_id`, bad date, string window, unknown field |
-| `03_failure_outage.json` | 3 failed attempts → `failed`, 4 ERROR log lines; re-sending it with `simulate_failure: null` recovers |
-| `04_failure_transient.json` | fails twice, recovers on attempt 3 |
-| re-send `01_normal.json` | `duplicate` |
-
-Seed data (`data/submissions.json`) has 8 synthetic records covering every decision branch.
-
-## Run locally
 ```bash
+git clone https://github.com/abhan-hash/auto031-deadline-reminder.git
+cd auto031-deadline-reminder
 pip install -r requirements.txt
-export NVIDIA_API_KEY=nvapi-...          # optional; without it, template drafting is used
-uvicorn app.main:app --port 8000         # open http://localhost:8000
-python scripts/run_scenarios.py          # acceptance checks, prints PASS/FAIL
-```
-Environment variables: `NVIDIA_API_KEY`, `LLM_BASE_URL` (default `https://integrate.api.nvidia.com/v1`), `LLM_MODEL` (default `meta/llama-3.1-8b-instruct`), `WEBHOOK_SECRET`, `CONNECTOR_MAX_ATTEMPTS`, `RUNTIME_DIR`.
 
-## Deploy (Render, free tier)
-1. On Render, choose **New → Blueprint**, then pick this repo. It reads `render.yaml`.
-2. Set `NVIDIA_API_KEY` in the service's Environment tab (`sync: false`, so it is never in git).
-3. Open the service URL. The **Reset demo** button restores the seed data.
-
-A `Dockerfile` is included for any container host. On the free tier the disk is temporary, so the demo state resets when the service restarts.
-
-## API
-`GET /api/health` · `GET /api/events` · `POST /api/runs` · `POST /api/webhook` · `GET /api/runs` · `GET /api/runs/{id}` · `POST /api/runs/{id}/approve` · `GET /api/logs` · `GET /api/outbox` · `GET /api/submissions` · `GET /api/graph` · `POST /api/reset` · OpenAPI docs at `/docs`
-
-## Project layout
-```
-app/graph.py        LangGraph workflow (nodes, routing, interrupt, checkpointer)
-app/connectors.py   mock LMS, mock email outbox, idempotency registry
-app/drafting.py     NVIDIA LLM drafting + template fallback
-app/audit_log.py    JSONL audit log + redaction
-app/main.py         FastAPI API + dashboard
-app/static/         dashboard (HTML/CSS/JS)
-data/  events/      synthetic seed data and test events
-scripts/run_scenarios.py   acceptance test runner
-docs/               workflow export (Mermaid), sample redacted log
+export NVIDIA_API_KEY=your_key_here    # optional; without it, the template writer is used
+uvicorn app.main:app --port 8000      # then open http://localhost:8000
 ```
 
-## Limitations
-- The demo is public and has no login. Anyone with the link can approve drafts, which is acceptable here because the outbox is a mock.
-- A single process with a file-based store. A real deployment would need a database and authenticated reviewers.
+Run all the acceptance checks in one go:
+
+```bash
+python scripts/run_scenarios.py
+```
+
+It runs the normal, invalid, outage, recovery and repeat scenarios against the mock services and prints PASS/FAIL for each. All 14 checks pass.
+
+### Settings (environment variables)
+| Name | What it does | Default |
+|---|---|---|
+| `NVIDIA_API_KEY` | Key for the AI writer | empty (template mode) |
+| `LLM_MODEL` | Which model to use | `meta/llama-3.1-8b-instruct` |
+| `LLM_BASE_URL` | AI API address | `https://integrate.api.nvidia.com/v1` |
+| `WEBHOOK_SECRET` | If set, `/api/webhook` requires the `X-Webhook-Secret` header | empty |
+| `CONNECTOR_MAX_ATTEMPTS` | Retries for the data source | `3` |
+
+Secrets are read only from environment variables. They are never stored in the code or the repo.
+
+### Deploy your own copy
+In Render, choose **New → Blueprint** and select this repo. Render reads `render.yaml`. Add `NVIDIA_API_KEY` in the Environment tab, and you're done.
+
+## What's in the repo
+
+```
+app/graph.py         the LangGraph workflow: every step and every branch
+app/connectors.py    mock student list, mock outbox, repeat-event registry
+app/drafting.py      AI reminder writer with template backup
+app/audit_log.py     step-by-step log with secret hiding
+app/main.py          web server and API
+app/static/          the dashboard
+data/                8 sample students
+events/              test events: normal, invalid, outage, transient failure
+scripts/             acceptance test runner, screenshot script
+docs/                exported workflow diagram and a sample log
+```
+
+## Test events
+
+| File | What should happen |
+|---|---|
+| `events/01_normal.json` | 3 reminders drafted (2 due soon, 1 overdue), then a pause for approval |
+| `events/02_invalid.json` | Rejected with 5 clear reasons; nothing fetched or drafted |
+| `events/03_failure_outage.json` | 3 failed tries, then "failed" with the errors logged; sending it again after recovery works |
+| `events/04_failure_transient.json` | Fails twice, succeeds on the 3rd try |
+| `01_normal.json` sent again | Recognised as a repeat and ignored |
+
+## API (for the curious)
+Interactive docs are at [`/docs`](https://auto031-deadline-reminder.onrender.com/docs).
+
+`POST /api/runs` starts a run · `POST /api/runs/{id}/approve` submits a review · `GET /api/runs` · `GET /api/logs` · `GET /api/outbox` · `GET /api/submissions` · `GET /api/graph` · `POST /api/reset`
+
+## Known limits
+- The public demo has no login, so anyone with the link can approve drafts. That's fine here because the outbox is fake.
+- Data lives in local files on a free server, so it resets when the server restarts. A real version would use a database and signed-in reviewers.

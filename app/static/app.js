@@ -3,7 +3,7 @@ const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":
 const api = async (path, opts = {}) => {
   const r = await fetch(path, {headers: {"Content-Type": "application/json"}, ...opts});
   const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(body.detail || r.statusText);
+  if (!r.ok) throw new Error(body.detail || `HTTP ${r.status}${r.status === 403 ? " (blocked before reaching the app)" : ""}`);
   return body;
 };
 
@@ -12,7 +12,7 @@ const NODES = ["receive_trigger","validate_event","reject_event","check_duplicat
 
 const INFO = {
   "01_normal": ["Normal event", "Manual trigger for AUTO-031 at 09:00 IST with a 48h window. Expected: two due-soon and one overdue draft, then a pause for human approval."],
-  "02_invalid": ["Invalid event", "Missing event_id, an injection attempt in assessment_id, an unparseable date, a string window and an unknown field. Expected: rejected at validate_event, nothing fetched."],
+  "02_invalid": ["Invalid event", "Missing event_id, a malformed assessment_id, an unparseable date, a string window and an unknown field. Expected: rejected at validate_event, nothing fetched."],
   "03_failure_outage": ["Simulated outage", "The mock LMS returns 503 on every call. Expected: 3 bounded retries with backoff, then the failure branch logs and dead-letters the event."],
   "04_failure_transient": ["Transient failure", "The mock LMS times out twice, then recovers. Expected: retried in-graph and recovered on attempt 3."],
   "05_repeat": ["Repeated event", "Re-sends the normal event with the same event_id. Expected: the idempotency check skips it. A failed event_id is the exception and may be retried."],

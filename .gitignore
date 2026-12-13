@@ -3,4 +3,5 @@ runtime/
 __pycache__/
 *.pyc
 .venv/
-reference/
+shots/
+*.pptx
