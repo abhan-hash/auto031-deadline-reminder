@@ -82,7 +82,7 @@ Trigger → Validate ──(broken)──────────────→
 | Part | Tool |
 |---|---|
 | Workflow engine | LangGraph (StateGraph, conditional edges, interrupt, SQLite checkpoints) |
-| AI drafting | NVIDIA-hosted model `meta/llama-3.1-8b-instruct` (OpenAI-compatible API) |
+| AI drafting | NVIDIA-hosted model `nvidia/nemotron-3.5-lightning-30b-a3b` (OpenAI-compatible API) |
 | Web server and API | Python, FastAPI, Uvicorn |
 | Dashboard | Plain HTML, CSS and JavaScript; Mermaid for the graph diagram |
 | Mock data | JSON files and JSONL logs |
@@ -111,7 +111,7 @@ It runs the normal, invalid, outage, recovery and repeat scenarios against the m
 | Name | What it does | Default |
 |---|---|---|
 | `NVIDIA_API_KEY` | Key for the AI writer | empty (template mode) |
-| `LLM_MODEL` | Which model to use | `meta/llama-3.1-8b-instruct` |
+| `LLM_MODEL` | Which model to use | `nvidia/nemotron-3.5-lightning-30b-a3b` |
 | `LLM_BASE_URL` | AI API address | `https://integrate.api.nvidia.com/v1` |
 | `WEBHOOK_SECRET` | If set, `/api/webhook` requires the `X-Webhook-Secret` header | empty |
 | `CONNECTOR_MAX_ATTEMPTS` | Retries for the data source | `3` |

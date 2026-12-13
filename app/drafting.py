@@ -45,7 +45,8 @@ def template_draft(sub: dict, category: str, hours: float) -> dict:
 
 
 def _parse_json(text: str) -> dict:
-    m = re.search(r"\{.*\}", text, re.S)
+    text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S)  # reasoning models
+    m = re.search(r"\{[^{}]*\"subject\"[^{}]*\}", text, re.S) or re.search(r"\{.*\}", text, re.S)
     if not m:
         raise ValueError("no JSON object in LLM reply")
     obj = json.loads(m.group(0))
@@ -73,7 +74,7 @@ def llm_draft(sub: dict, category: str, hours: float) -> dict:
             {"role": "user", "content": json.dumps(facts)},
         ],
         "temperature": 0.3,
-        "max_tokens": 400,
+        "max_tokens": 1200,
     }
     headers = {"Authorization": f"Bearer {config.LLM_API_KEY}", "Accept": "application/json"}
     r = httpx.post(f"{config.LLM_BASE_URL}/chat/completions", json=payload, headers=headers,
