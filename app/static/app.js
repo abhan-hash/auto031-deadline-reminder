@@ -187,8 +187,8 @@ $("#resetBtn").onclick = async () => {
 
 (async () => {
   const h = await api("/api/health");
-  $("#llmBadge").textContent = h.llm === "nvidia" ? `NVIDIA · ${h.model}` : "Template drafting (no LLM key)";
-  if (h.llm !== "nvidia") { $("#useLlm").checked = false; $("#useLlm").disabled = true; }
+  $("#llmBadge").textContent = h.llm !== "template-only" ? `${h.llm} · ${h.model}` : "Template drafting (no LLM key)";
+  if (h.llm === "template-only") { $("#useLlm").checked = false; $("#useLlm").disabled = true; }
   await loadEvents(); await refreshAll(); loadGraph();
   const runs = await api("/api/runs");
   const waiting = runs.find((r) => r.status === "awaiting_approval");

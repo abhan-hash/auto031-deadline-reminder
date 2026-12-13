@@ -26,7 +26,7 @@
   <div class="px px-a"></div><div class="px px-b"></div><div class="px px-c"></div>
   <div class="px px-d"></div><div class="px px-e"></div><div class="diamond"></div>
   <h1>Pending submissions,<br>reminded <span class="flag"></span> on time.</h1>
-  <p class="sub">A LangGraph workflow that finds pending sample submissions, drafts reminders with an NVIDIA-hosted model, and waits for a human before anything leaves the building. Every connector is a mock.</p>
+  <p class="sub">A LangGraph workflow that finds pending sample submissions, drafts reminders with an AI model (Nebius Token Factory), and waits for a human before anything leaves the building. Every connector is a mock.</p>
   <a class="chip-link" href="#trigger"><span class="mini-logo"></span>Assessment AUTO-031 · simulated environment <span>›</span></a>
 </header>
 
@@ -58,7 +58,7 @@
         <label class="lbl">Event payload (editable JSON)</label>
         <textarea id="evJson" spellcheck="false"></textarea>
         <div class="row">
-          <label class="check"><input type="checkbox" id="useLlm" checked> Draft with NVIDIA model</label>
+          <label class="check"><input type="checkbox" id="useLlm" checked> Draft with AI model</label>
           <button class="btn-chip" id="runBtn">Run workflow <span>›</span></button>
         </div>
         <p class="muted small" id="runMsg"></p>

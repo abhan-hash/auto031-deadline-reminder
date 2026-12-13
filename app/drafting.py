@@ -68,7 +68,7 @@ def llm_draft(sub: dict, category: str, hours: float) -> dict:
         "sign_off": "Assessment Office",
     }
     payload = {
-        "model": config.LLM_MODEL,
+        "model": active_model(),
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": json.dumps(facts)},
@@ -83,14 +83,46 @@ def llm_draft(sub: dict, category: str, hours: float) -> dict:
     return _parse_json(r.json()["choices"][0]["message"]["content"])
 
 
+_resolved_model: str | None = None
+PREFERRED = ("Llama-3.3-70B-Instruct", "Meta-Llama-3.1-8B-Instruct", "Llama-3.1-8B", "Qwen3", "Qwen2.5",
+             "gpt-oss", "Instruct", "instruct")
+
+
+def active_model() -> str:
+    return _resolved_model or config.LLM_MODEL
+
+
+def _discover_model() -> str | None:
+    """If the configured model is rejected, ask the provider which chat models exist and pick one."""
+    global _resolved_model
+    r = httpx.get(f"{config.LLM_BASE_URL}/models", headers={"Authorization": f"Bearer {config.LLM_API_KEY}"},
+                  timeout=config.LLM_TIMEOUT_S)
+    r.raise_for_status()
+    ids = [m.get("id", "") for m in r.json().get("data", [])]
+    ids = [i for i in ids if not any(x in i.lower() for x in ("embed", "guard", "safety", "flux", "vl", "rerank"))]
+    for pref in PREFERRED:
+        for i in ids:
+            if pref in i:
+                _resolved_model = i
+                return i
+    return None
+
+
 def draft_reminder(sub: dict, category: str, hours: float, allow_llm: bool) -> tuple[dict, str, list[str]]:
     """Returns (draft, source, errors). source is 'llm:<model>' or 'template'."""
     errors: list[str] = []
     if allow_llm and config.llm_enabled():
         for attempt in range(1, config.LLM_MAX_ATTEMPTS + 1):
             try:
-                return llm_draft(sub, category, hours), f"llm:{config.LLM_MODEL}", errors
+                return llm_draft(sub, category, hours), f"llm:{active_model()}", errors
             except Exception as exc:  # noqa: BLE001 - any LLM failure falls back to template
                 errors.append(f"attempt {attempt}: {type(exc).__name__}: {str(exc)[:160]}")
+                code = getattr(getattr(exc, "response", None), "status_code", None)
+                if code in (400, 404, 410, 422) and _resolved_model is None:
+                    try:
+                        found = _discover_model()
+                        errors.append(f"model '{config.LLM_MODEL}' rejected; switched to '{found}'")
+                    except Exception as dexc:  # noqa: BLE001
+                        errors.append(f"model discovery failed: {str(dexc)[:120]}")
                 time.sleep(config.RETRY_BASE_DELAY_S * attempt)
     return template_draft(sub, category, hours), "template", errors

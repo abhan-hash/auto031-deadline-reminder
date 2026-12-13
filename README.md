@@ -82,7 +82,7 @@ Trigger → Validate ──(broken)──────────────→
 | Part | Tool |
 |---|---|
 | Workflow engine | LangGraph (StateGraph, conditional edges, interrupt, SQLite checkpoints) |
-| AI drafting | NVIDIA-hosted model `nvidia/nemotron-3.5-lightning-30b-a3b` (OpenAI-compatible API) |
+| AI drafting | Nebius Token Factory, `meta-llama/Llama-3.3-70B-Instruct` (OpenAI-compatible API) |
 | Web server and API | Python, FastAPI, Uvicorn |
 | Dashboard | Plain HTML, CSS and JavaScript; Mermaid for the graph diagram |
 | Mock data | JSON files and JSONL logs |
@@ -95,7 +95,7 @@ git clone https://github.com/abhan-hash/auto031-deadline-reminder.git
 cd auto031-deadline-reminder
 pip install -r requirements.txt
 
-export NVIDIA_API_KEY=your_key_here    # optional; without it, the template writer is used
+export LLM_API_KEY=your_key_here    # optional; without it, the template writer is used
 uvicorn app.main:app --port 8000      # then open http://localhost:8000
 ```
 
@@ -110,16 +110,16 @@ It runs the normal, invalid, outage, recovery and repeat scenarios against the m
 ### Settings (environment variables)
 | Name | What it does | Default |
 |---|---|---|
-| `NVIDIA_API_KEY` | Key for the AI writer | empty (template mode) |
-| `LLM_MODEL` | Which model to use | `nvidia/nemotron-3.5-lightning-30b-a3b` |
-| `LLM_BASE_URL` | AI API address | `https://integrate.api.nvidia.com/v1` |
+| `LLM_API_KEY` | Nebius Token Factory key (`NVIDIA_API_KEY` also accepted) | empty (template mode) |
+| `LLM_MODEL` | Which model to use | `meta-llama/Llama-3.3-70B-Instruct` |
+| `LLM_BASE_URL` | AI API address | `https://api.tokenfactory.nebius.com/v1` |
 | `WEBHOOK_SECRET` | If set, `/api/webhook` requires the `X-Webhook-Secret` header | empty |
 | `CONNECTOR_MAX_ATTEMPTS` | Retries for the data source | `3` |
 
 Secrets are read only from environment variables. They are never stored in the code or the repo.
 
 ### Deploy your own copy
-In Render, choose **New → Blueprint** and select this repo. Render reads `render.yaml`. Add `NVIDIA_API_KEY` in the Environment tab, and you're done.
+In Render, choose **New → Blueprint** and select this repo. Render reads `render.yaml`. Add `LLM_API_KEY` in the Environment tab, and you're done.
 
 ## What's in the repo
 

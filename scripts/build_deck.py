@@ -160,7 +160,7 @@ logo(s, 6.25, 0.9, 0.28)
 text(s, 1.5, 2.2, 10.3, 1.0, "Pending submissions,", 54, align=PP_ALIGN.CENTER)
 text(s, 1.5, 3.1, 10.3, 1.0, "reminded on time.", 54, align=PP_ALIGN.CENTER)
 text(s, 2.5, 4.25, 8.3, 0.8, "Remindr: an assessment deadline reminder prototype built with LangGraph, "
-     "an NVIDIA-hosted model and a human approval step.", 16, "muted", align=PP_ALIGN.CENTER)
+     "Nebius Token Factory and a human approval step.", 16, "muted", align=PP_ALIGN.CENTER)
 rect(s, 3.9, 5.35, 5.5, 0.5, "white", line="line")
 text(s, 3.9, 5.35, 5.5, 0.5, "AUTO-031 · AI Automations · Individual assignment", 13, align=PP_ALIGN.CENTER,
      anchor=MSO_ANCHOR.MIDDLE)
@@ -239,7 +239,7 @@ for i, nm in enumerate(["validate · dedupe", "fetch (retry ×3)", "classify", "
 text(s, 10.1, 1.75, 2.7, 0.3, "4 · SERVICES (MOCK / LOCAL)", 10, "muted", bold=True)
 box(10.1, 2.05, 2.7, 0.8, "Mock LMS", "submissions.json + failure injection")
 box(10.1, 2.95, 2.7, 0.8, "Mock email outbox", "outbox.jsonl · marked SIMULATED")
-box(10.1, 3.85, 2.7, 0.8, "NVIDIA model", "OpenAI-compatible API · key in env")
+box(10.1, 3.85, 2.7, 0.8, "Nebius Token Factory", "OpenAI-compatible LLM API · key in env")
 box(10.1, 4.75, 2.7, 0.75, "State & logs", "SQLite checkpoints · audit.jsonl")
 for yy in (2.57, 3.77, 4.97):
     arrow(3.2, yy, 3.7, yy)
@@ -261,7 +261,7 @@ nodes = [("receive_trigger", "Stamp run_id, log raw event", "o2"),
          ("check_duplicate", "Idempotency → skip_duplicate", "o2"),
          ("fetch_submissions", "Mock LMS · self-loop retry ×3 → handle_failure", "o1"),
          ("classify", "due_soon · overdue · skip · needs_review", "y2"),
-         ("draft_reminders", "NVIDIA LLM, template fallback", "y2"),
+         ("draft_reminders", "Nebius LLM, template fallback", "y2"),
          ("human_approval", "interrupt() · resume with reviewer decisions", "r1"),
          ("dispatch_mock", "Approved only → mock outbox", "o2"),
          ("finalize", "Summary + registry status", "o2")]
@@ -320,7 +320,7 @@ kicker(s, 0.6, 0.45, "Drafting & human approval")
 title(s, "The AI writes. A person decides.", size=30)
 pixel_frame(s, 0.6, 1.6, 8.2, 4.5, "y2", "03_review.png", pad=0.3)
 bullets(s, 9.2, 1.75, 3.6, [
-    "NVIDIA model|  via OpenAI-compatible API, facts-only prompt, JSON reply",
+    "Nebius Token Factory|  Llama-3.3-70B via OpenAI-compatible API, facts-only prompt, JSON reply",
     "Fallback|  2 attempts, then a fixed template, so a draft is always produced",
     "Pause|  LangGraph interrupt(), checkpoint saved in SQLite",
     "Safe default|  no reviewer or no decision → reject",
@@ -379,7 +379,7 @@ s = new(); n += 1
 kicker(s, 0.6, 0.45, "Tech stack")
 title(s, "Small, standard, easy to run.", size=30)
 stack = [("Workflow", "LangGraph 1.2", "StateGraph, conditional edges, interrupt, SQLite checkpointer", "o2"),
-         ("AI", "NVIDIA-hosted LLM", "nemotron-3.5-lightning via OpenAI-compatible API", "y2"),
+         ("AI", "Nebius Token Factory", "Llama-3.3-70B-Instruct, OpenAI-compatible API", "y2"),
          ("API", "FastAPI + Uvicorn", "REST + webhook, OpenAPI docs", "o1"),
          ("UI", "HTML / CSS / JS", "No framework; Mermaid for the graph", "r1"),
          ("Data", "JSON + JSONL", "Seed data, outbox, idempotency registry, audit log", "o2"),

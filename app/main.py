@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from . import config
 from .audit_log import read_logs, redact
 from .connectors import email_outbox, reset_demo_state, submissions_connector
+from .drafting import active_model
 from .graph import get_run, mermaid, resume_run, start_run
 
 MAX_BODY = 16_000
@@ -37,8 +38,8 @@ def index():
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "llm": "nvidia" if config.llm_enabled() else "template-only",
-            "model": config.LLM_MODEL if config.llm_enabled() else None, "external_actions": "mock-only"}
+    return {"ok": True, "llm": config.LLM_PROVIDER if config.llm_enabled() else "template-only",
+            "model": active_model() if config.llm_enabled() else None, "external_actions": "mock-only"}
 
 
 @app.get("/api/events")

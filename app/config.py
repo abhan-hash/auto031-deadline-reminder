@@ -19,12 +19,13 @@ OUTBOX_FILE = RUNTIME_DIR / "outbox.jsonl"
 PROCESSED_FILE = RUNTIME_DIR / "processed_events.json"
 LOG_FILE = RUNTIME_DIR / "audit.jsonl"
 
-# LLM (NVIDIA build / Token Factory, OpenAI-compatible). Leave key empty => template mode.
+# LLM (Nebius Token Factory by default; any OpenAI-compatible API). Leave key empty => template mode.
 LLM_API_KEY = (os.getenv("NVIDIA_API_KEY") or os.getenv("LLM_API_KEY") or "").strip().strip("'\"").strip()
 if LLM_API_KEY.lower().startswith("bearer "):
     LLM_API_KEY = LLM_API_KEY[7:].strip()
-LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://integrate.api.nvidia.com/v1").rstrip("/")
-LLM_MODEL = os.getenv("LLM_MODEL", "nvidia/nemotron-3.5-lightning-30b-a3b")
+LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.tokenfactory.nebius.com/v1").rstrip("/")
+LLM_PROVIDER = "nebius" if "nebius" in LLM_BASE_URL else "nvidia" if "nvidia" in LLM_BASE_URL else "openai-compatible"
+LLM_MODEL = os.getenv("LLM_MODEL", "meta-llama/Llama-3.3-70B-Instruct")
 LLM_TIMEOUT_S = float(os.getenv("LLM_TIMEOUT_S", "20"))
 LLM_MAX_ATTEMPTS = int(os.getenv("LLM_MAX_ATTEMPTS", "2"))
 LLM_MAX_DRAFTS_PER_RUN = int(os.getenv("LLM_MAX_DRAFTS_PER_RUN", "10"))  # cost guard on public demo
