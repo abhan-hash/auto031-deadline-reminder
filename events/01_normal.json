@@ -1,0 +1,9 @@
+{
+  "event_id": "evt-normal-001",
+  "event_type": "deadline_check",
+  "triggered_by": "manual",
+  "assessment_id": "AUTO-031",
+  "as_of": "2026-12-13T09:00:00+05:30",
+  "reminder_window_hours": 48,
+  "simulate_failure": null
+}

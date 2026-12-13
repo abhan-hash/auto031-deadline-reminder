@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deadline Reminder · AUTO-031</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5'><rect width='2' height='2' fill='%23FFD800'/><rect x='3' width='2' height='2' fill='%23FFD800'/><rect y='2' width='5' height='1' fill='%23FA500F'/><rect y='3' width='1' height='2' fill='%23E10500'/><rect x='2' y='3' width='1' height='2' fill='%23E10500'/><rect x='4' y='3' width='1' height='2' fill='%23E10500'/></svg>">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <a class="brand" href="#top">
+    <span class="logo"><i class="y"></i><i></i><i class="y"></i><i class="o"></i><i class="o"></i><i class="o"></i><i class="r"></i><i></i><i class="r"></i></span>
+    <span>Remind<b>r</b></span>
+  </a>
+  <a href="#trigger">Trigger</a><a href="#review">Review</a><a href="#decisions">Decisions</a><a href="#deeper">Outbox &amp; Logs</a><a href="#graph">Workflow</a>
+  <span class="spacer"></span>
+  <span class="pill-status" id="llmBadge">…</span>
+  <button class="btn-ghost" id="resetBtn" title="Restore seed data, clear outbox/logs">Reset demo</button>
+  <a class="btn-black" href="#trigger">Run an event</a>
+</nav>
+
+<header class="hero" id="top">
+  <div class="gridlines"></div>
+  <div class="px px-a"></div><div class="px px-b"></div><div class="px px-c"></div>
+  <div class="px px-d"></div><div class="px px-e"></div><div class="diamond"></div>
+  <h1>Pending submissions,<br>reminded <span class="flag"></span> on time.</h1>
+  <p class="sub">A LangGraph workflow that finds pending sample submissions, drafts reminders with an NVIDIA-hosted model, and waits for a human before anything leaves the building. Every connector is a mock.</p>
+  <a class="chip-link" href="#trigger"><span class="mini-logo"></span>Assessment AUTO-031 · simulated environment <span>›</span></a>
+</header>
+
+<section class="stats" id="stats">
+  <div><b id="stPending">–</b><span>pending submissions</span></div>
+  <div><b id="stRuns">–</b><span>workflow runs</span></div>
+  <div><b id="stAwait">–</b><span>awaiting approval</span></div>
+  <div><b id="stSent">–</b><span>in mock outbox</span></div>
+  <div><b id="stReal">0</b><span>real emails sent</span></div>
+</section>
+
+<section class="band-grey">
+  <h2>No reminder should go out<br>without someone saying yes.</h2>
+  <div class="tags">
+    <span>Explicit trigger</span><span class="hot">🟧 Schema validation</span><span>Idempotency</span>
+    <span class="hot">🟨 Bounded retries</span><span>Decision rules</span><span>Template fallback</span>
+    <span class="hot">🟥 Human approval</span><span>Mock outbox</span><span>Redacted JSONL logs</span>
+  </div>
+</section>
+
+<section class="sec" id="trigger">
+  <h2 class="center">Pick an event.<br>Watch the graph decide.</h2>
+  <div class="split">
+    <aside class="side-tabs" id="eventTabs"></aside>
+    <div class="card-row">
+      <div class="card-text">
+        <h3 id="evTitle">Normal event</h3>
+        <p id="evDesc"></p>
+        <label class="lbl">Event payload (editable JSON)</label>
+        <textarea id="evJson" spellcheck="false"></textarea>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="useLlm" checked> Draft with NVIDIA model</label>
+          <button class="btn-chip" id="runBtn">Run workflow <span>›</span></button>
+        </div>
+        <p class="muted small" id="runMsg"></p>
+      </div>
+      <div class="pixel-panel orange" id="pathPanel">
+        <div class="panel-inner">
+          <div class="panel-head">Execution path <span id="runIdLbl"></span></div>
+          <ol class="path" id="path"></ol>
+          <div class="outcome" id="outcome">Run an event to see its path.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="review">
+  <div class="sec-head"><h2>Human approval.</h2><span class="muted" id="reviewHint">No run is waiting for review.</span></div>
+  <div id="reviewBox" class="review-empty">
+    <div class="pixel-panel yellow small-panel"><div class="panel-inner center-text">Drafts appear here when a run pauses at <code>human_approval</code>.</div></div>
+  </div>
+</section>
+
+<section class="sec" id="decisions">
+  <div class="sec-head"><h2>Decisions for the last run.</h2>
+    <a class="btn-chip light" href="/api/submissions" target="_blank">Mock source data <span>›</span></a></div>
+  <div class="table-wrap"><table id="decTable"><thead><tr><th>Submission</th><th>Student</th><th>Due</th><th>Hours</th><th>Status</th><th>Decision</th><th>Reason</th></tr></thead><tbody><tr><td colspan="7" class="muted">No run yet.</td></tr></tbody></table></div>
+  <div class="sec-head" style="margin-top:48px"><h2>Recent runs.</h2></div>
+  <div class="table-wrap"><table id="runsTable"><thead><tr><th>Run</th><th>Event</th><th>Status</th><th>Summary</th><th>Started (UTC)</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section class="dark" id="deeper">
+  <h2>Go deeper.</h2>
+  <div class="dark-cols">
+    <div><div class="ico">✉</div><h3>Mock outbox</h3><p>Approved reminders only. Nothing is delivered; each record is marked <em>SIMULATED</em>.</p><div class="scroll" id="outbox"></div></div>
+    <div><div class="ico">≡</div><h3>Audit log</h3><p>JSONL, one line per node. API keys removed, emails masked.</p><div class="scroll mono" id="logs"></div></div>
+    <div id="graph"><div class="ico">◇</div><h3>Workflow graph</h3><p>Exported straight from LangGraph with <code>draw_mermaid()</code>.</p><div class="scroll graph-box" id="graphBox"></div></div>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="foot-cols">
+    <div><h4>Build</h4><a href="/api/health">Health</a><a href="/api/events">Sample events</a><a href="/docs">API docs</a></div>
+    <div><h4>Data</h4><a href="/api/submissions">Submissions (mock)</a><a href="/api/outbox">Outbox (mock)</a><a href="/api/logs">Logs</a></div>
+    <div><h4>About</h4><span>AUTO-031 · AI Automations</span><span>Fictional client, synthetic data</span><span>No real integrations</span></div>
+  </div>
+  <div class="big-logo"><i class="y"></i><i></i><i class="y"></i><i class="o"></i><i class="o"></i><i class="o"></i><i class="r"></i><i></i><i class="r"></i></div>
+  <div class="bars"><i></i><i></i><i></i><i></i></div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	receive_trigger(receive_trigger)
+	validate_event(validate_event)
+	reject_event(reject_event)
+	check_duplicate(check_duplicate)
+	skip_duplicate(skip_duplicate)
+	fetch_submissions(fetch_submissions)
+	handle_failure(handle_failure)
+	classify(classify)
+	draft_reminders(draft_reminders)
+	human_approval(human_approval)
+	dispatch_mock(dispatch_mock)
+	finalize(finalize)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> receive_trigger;
+	check_duplicate -.-> fetch_submissions;
+	check_duplicate -.-> skip_duplicate;
+	classify -.-> draft_reminders;
+	classify -.-> finalize;
+	dispatch_mock --> finalize;
+	draft_reminders --> human_approval;
+	fetch_submissions -.-> classify;
+	fetch_submissions -.-> handle_failure;
+	human_approval --> dispatch_mock;
+	receive_trigger --> validate_event;
+	validate_event -.-> check_duplicate;
+	validate_event -.-> reject_event;
+	finalize --> __end__;
+	handle_failure --> __end__;
+	reject_event --> __end__;
+	skip_duplicate --> __end__;
+	fetch_submissions -.-> fetch_submissions;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc

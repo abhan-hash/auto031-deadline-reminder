@@ -1,0 +1,8 @@
+{
+  "event_type": "deadline_check",
+  "triggered_by": "webhook",
+  "assessment_id": "AUTO-031; DROP TABLE submissions",
+  "as_of": "tomorrow morning",
+  "reminder_window_hours": "48",
+  "send_immediately": true
+}
